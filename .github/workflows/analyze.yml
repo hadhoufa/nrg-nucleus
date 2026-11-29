@@ -3,6 +3,11 @@ name: NRG Analyze Logs
 on:
   push:
   workflow_dispatch:
+    inputs:
+      fail_under:
+        description: "seuil d'échec (0 = jamais échouer)"
+        required: false
+        default: "50"
 
 permissions:
   contents: read
@@ -18,4 +23,4 @@ jobs:
       - name: Run Diagnostic Kernel
         run: |
           echo "🔍 Starting NRG NUCLEUS Analysis..."
-          python3 tools/analyze.py
+          python3 tools/analyze.py --root . --fail-under "${{ inputs.fail_under || 50 }}"
