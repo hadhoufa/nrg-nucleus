@@ -16,11 +16,31 @@ jobs:
   analyze:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      STORM_TOKEN: ${{ secrets.STORM_TOKEN }}
     steps:
-      - name: Checkout code
+      - name: Checkout logs
         uses: actions/checkout@v4
+        with:
+          path: nrg
 
-      - name: Run Diagnostic Kernel
+      - name: Vérifier le jeton Storm
+        if: env.STORM_TOKEN == ''
+        run: |
+          echo "::error::Secret STORM_TOKEN absent. Créer un PAT fine-grained (contents:read) sur hadhoufa/storm puis Settings > Secrets and variables > Actions."
+          exit 1
+
+      - name: Checkout Storm (privé)
+        if: env.STORM_TOKEN != ''
+        uses: actions/checkout@v4
+        with:
+          repository: hadhoufa/storm
+          token: ${{ env.STORM_TOKEN }}
+          path: storm
+
+      - name: Run Diagnostic Kernel (Storm)
+        if: env.STORM_TOKEN != ''
+        working-directory: nrg
         run: |
           echo "🔍 Starting NRG NUCLEUS Analysis..."
-          python3 tools/analyze.py --root . --fail-under "${{ inputs.fail_under || 50 }}"
+          python3 ../storm/storm.py logs . --fail-under "${{ inputs.fail_under || 50 }}"
